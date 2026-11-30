@@ -80,7 +80,8 @@ Die Handy-Tastatur schlägt beim Tippen Wörter vor – und verrät so die Antwo
 - Das Eingabefeld behält den Fokus mit `inputmode="none"` – die Handy-Tastatur öffnet sich nicht; eine Hardware-Tastatur funktioniert weiter.
 - Belegung nach der Sprache des getippten Worts: Deutsch QWERTZ mit ü ö ä ß, Englisch QWERTY mit ' und -, Ukrainisch ЙЦУКЕН mit ї є ґ und '. Zeichen der Liste ohne eigene Taste (é, Ziffern, /) bekommen eine Extrazeile.
 - Tastenhöhe wächst mit dem Bildschirm (46–62 px, 7 % der Höhe).
-- ⇧ einmal: nächster Buchstabe groß, zweimal schnell: Feststelltaste. ⌫ gedrückt halten löscht weiter, ↵ = Prüfen. Beim Drücken erscheint der Buchstabe über dem Finger; kurze Vibration, wenn Vibration an ist.
+- ⇧ einmal: nächster Buchstabe groß, zweimal schnell: Feststelltaste. ⌫ gedrückt halten löscht weiter, ↵ = Prüfen. Beim Drücken erscheint der Buchstabe über dem Finger.
+- Vibration bei jedem Tastendruck, Stärke in den Einstellungen („Vibration der Tastatur“: Aus / Leicht 12 ms / Mittel 22 ms / Stark 38 ms; die Auswahl vibriert einmal zur Probe). Chrome auf Android startet dafür eine normale Vibration dieser Länge (Webseiten bekommen keinen System-„Klick“); im Lautlos-Modus vibriert Android für Webseiten gar nicht. iPhone: keine Vibrations-API in Safari.
 - Einstellungen → „Eigene Tastatur“ schaltet zurück auf die Handy-Tastatur (der Schalter erscheint nur auf Touch-Geräten).
 
 ## Design

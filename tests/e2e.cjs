@@ -911,7 +911,11 @@ async function main() {
     });
     await page.reload();
     await page.waitForSelector('.mode-card.mode-training:not([disabled])');
-    await page.evaluate(() => { window.__vtMods = 'off'; });
+    await page.evaluate(() => {
+      window.__vtMods = 'off';
+      window.__vib = [];
+      navigator.vibrate = (x) => { window.__vib.push(x); return true; };
+    });
     await page.locator('.mode-card.mode-training').click();
     await page.waitForSelector('main.board .choice');
     assert.equal(await page.locator('.osk.on').count(), 0, 'no keyboard in a choice step');
@@ -934,6 +938,7 @@ async function main() {
   assert.equal(await page.locator('.osk-space').textContent(), 'Englisch');
   await page.locator('.osk-key[data-k="x"]').tap();
   assert.equal(await page.locator('.cell.gap.filled').count(), 1, 'a key writes into the gaps');
+  assert.deepEqual(await page.evaluate(() => window.__vib), [22], 'a key press vibrates (Mittel: 22 ms)');
   await page.locator('.osk-key[data-k="back"]').tap();
   assert.equal(await page.locator('.cell.gap.filled').count(), 0, 'backspace');
   const tw = await page.evaluate(() => window.__vtGame.tCur.w);
@@ -964,8 +969,18 @@ async function main() {
   await page.waitForSelector('.sheet .switch');
   const kbSwitch = page.locator('.set-row', { hasText: 'Eigene Tastatur' }).locator('.switch');
   assert.equal(await kbSwitch.getAttribute('aria-checked'), 'true', 'on by default');
+  // vibration of the keyboard: Aus / Leicht / Mittel / Stark, a choice vibrates once as a sample
+  const vibeRow = page.locator('.set-row', { hasText: 'Vibration der Tastatur' });
+  assert.deepEqual((await vibeRow.locator('.segmented button').allTextContents()).map((x) => x.trim()), ['Aus', 'Leicht', 'Mittel', 'Stark']);
+  assert.equal((await vibeRow.locator('.segmented button.on').textContent()).trim(), 'Mittel', 'Mittel by default');
+  await page.evaluate(() => { window.__vib = []; navigator.vibrate = (x) => { window.__vib.push(x); return true; }; });
+  await vibeRow.locator('.segmented button', { hasText: 'Stark' }).click();
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('vokabeltrainer.v1')).settings.kbVibe === 'high');
+  assert.deepEqual(await page.evaluate(() => window.__vib), [38], 'sample vibration');
+  await shot(page, '35-settings-keyboard');
   await kbSwitch.click();
   await page.waitForFunction(() => JSON.parse(localStorage.getItem('vokabeltrainer.v1')).settings.ownKeyboard === false);
+  assert.equal(await page.locator('.set-row', { hasText: 'Vibration der Tastatur' }).count(), 0, 'no vibration choice without the own keyboard');
   await page.goBack();
   await page.waitForFunction(() => !document.querySelector('.sheet'));
   await oneMistake();

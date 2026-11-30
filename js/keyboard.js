@@ -11,6 +11,25 @@ import { h, icon } from './ui.js';
 const REPEAT_DELAY = 420;
 const REPEAT_MS = 70;
 
+/**
+ * Vibration per key press (ms). Chrome on Android starts a plain vibration of this length (no system
+ * "click" effect for web pages); very short ones (< ~15 ms) are hardly felt on many phones.
+ * Android does not vibrate for web pages in silent mode.
+ */
+export const KB_VIBE = { off: 0, low: 12, mid: 22, high: 38 };
+export const KB_VIBE_IDS = ['off', 'low', 'mid', 'high'];
+
+export function vibeSupported() {
+  return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function';
+}
+
+/** One key press (or the sample in the settings). */
+export function kbBuzz(level = store.settings().kbVibe) {
+  const ms = KB_VIBE[level] ?? KB_VIBE.mid;
+  if (!ms || !vibeSupported()) return;
+  try { navigator.vibrate(ms); } catch { /* ignore */ }
+}
+
 /** On a touch screen, unless switched off in the settings. */
 export function ownKeyboardWanted() {
   if (store.settings().ownKeyboard === false) return false;
@@ -94,7 +113,7 @@ export class Keyboard {
     e.preventDefault(); // the input keeps the focus
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     k.classList.add('down');
-    if (store.settings().vibrate && navigator.vibrate) { try { navigator.vibrate(8); } catch { /* ignore */ } }
+    kbBuzz();
     this.press(k.dataset.k);
     if (k.dataset.k === 'back') {
       this.stopRepeat();

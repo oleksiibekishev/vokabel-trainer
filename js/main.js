@@ -7,11 +7,11 @@ import {
 } from './core.js';
 import { Game } from './game.js';
 import { ArticleGame } from './artikel.js';
-import { touchScreen } from './keyboard.js';
+import { touchScreen, vibeSupported, kbBuzz, KB_VIBE_IDS } from './keyboard.js';
 import * as streakUI from './streak.js';
 import { openIntro, closeIntro, introIsOpen } from './intro.js';
 
-export const APP_VERSION = '1.12.1';
+export const APP_VERSION = '1.12.2';
 
 const app = document.getElementById('app');
 let game = null;
@@ -795,6 +795,17 @@ function switchRow(label, key, hint) {
     }, h('span', { class: 'track' }, h('span', { class: 'knob' }))));
 }
 
+/** Vibration of the own keyboard: off / light / medium / strong; a choice vibrates once as a sample. */
+function kbVibeRow() {
+  const cur = store.settings().kbVibe || 'mid';
+  return h('div', { class: 'set-row stack' },
+    h('span', { class: 'set-label' }, t('kbVibe'), h('small', null, t('kbVibeHint'))),
+    h('div', { class: 'segmented', role: 'group', 'aria-label': t('kbVibe') }, KB_VIBE_IDS.map((id) => h('button', {
+      class: cur === id ? 'on' : '', type: 'button', 'aria-pressed': String(cur === id),
+      onclick: () => { store.setSetting('kbVibe', id); kbBuzz(id); show('settings'); },
+    }, t('kbVibe_' + id)))));
+}
+
 function renderSettings() {
   const wrap = h('div', { class: 'screen' }, topbar(t('settings')));
 
@@ -809,6 +820,7 @@ function renderSettings() {
     'vibrate' in navigator ? switchRow(t('vibration'), 'vibrate', t('vibrationHint')) : null,
     switchRow(t('zbSetting'), 'zeitbombe', t('zbSettingHint')),
     touchScreen() ? switchRow(t('kbSetting'), 'ownKeyboard', t('kbSettingHint')) : null,
+    touchScreen() && vibeSupported() && store.settings().ownKeyboard !== false ? kbVibeRow() : null,
     h('div', { class: 'set-row' },
       h('span', { class: 'set-label' }, t('introSetting'), h('small', null, t('introSettingHint'))),
       h('button', {
