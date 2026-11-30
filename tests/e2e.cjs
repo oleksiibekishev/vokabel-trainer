@@ -997,6 +997,52 @@ async function main() {
   await page.reload();
   await page.waitForSelector('.level-card');
 
+  // ---------- 8k. Fehlertraining: the progress of a word is kept after leaving ----------
+  const statsOf = (wid) => page.evaluate((id) => {
+    const s = JSON.parse(localStorage.getItem('vokabeltrainer.v1'));
+    return (s.stats[s.currentListId] || {})[id] || null;
+  }, wid);
+  await page.evaluate(() => {
+    const k = 'vokabeltrainer.v1'; const s = JSON.parse(localStorage.getItem(k));
+    const ws = s.lists[s.currentListId].words;
+    s.stats[s.currentListId] = { [ws[3].id]: { w: 3, r: 0 }, [ws[5].id]: { w: 2, r: 0 } };
+    localStorage.setItem(k, JSON.stringify(s));
+  });
+  await page.reload();
+  await page.waitForSelector('.mode-card.mode-training:not([disabled])');
+  await page.evaluate(() => { window.__vtMods = 'off'; });
+  await page.locator('.mode-card.mode-training').click();
+  await page.waitForSelector('main.board .choice');
+  const firstId = await page.evaluate(() => window.__vtGame.tCur.w.id);
+  await choiceOne();
+  await page.waitForFunction((id) => window.__vtGame.tCur && window.__vtGame.tCur.w.id !== id, firstId);
+  assert.equal((await statsOf(firstId)).ts, 1, 'step 1 of 3 is saved');
+  await page.locator('.game-top .icon-btn').click();
+  assert.ok((await page.locator('.modal').textContent()).includes('Fortschritt bleibt gespeichert'));
+  await page.locator('.modal .btn', { hasText: 'Beenden' }).click();
+  await page.waitForSelector('.home');
+  await page.reload();
+  await page.waitForSelector('.mode-card.mode-training:not([disabled])');
+  await page.evaluate(() => { window.__vtMods = 'off'; });
+  await page.locator('.mode-card.mode-training').click();
+  await page.waitForSelector('main.board');
+  const again = await page.evaluate(() => ({ id: window.__vtGame.tCur.w.id, step: window.__vtGame.tCur.step }));
+  assert.deepEqual(again, { id: firstId, step: 1 }, 'the started word comes first and goes on at step 2');
+  assert.equal(await page.locator('.word-steps-label').textContent(), '1/3');
+  await page.waitForTimeout(700);
+  assert.ok(await page.locator('.board-gaps, .board-choice').count(), 'step 2: Lücken (or a 2nd choice for short words)');
+  await shot(page, '36-training-goes-on');
+  // a mistake sends it back to the start (also saved)
+  if (await page.locator('.board-gaps').count()) {
+    await gapsOne(true);
+  } else {
+    await choiceOne(true);
+  }
+  await page.waitForSelector('.modal');
+  assert.equal((await statsOf(firstId)).ts, undefined, 'a mistake: back to step 1');
+  await page.locator('.modal .btn', { hasText: 'Menü' }).click();
+  await page.waitForSelector('.home');
+
   // ---------- 8. Android back button during a game asks before quitting ----------
   await page.waitForFunction(() => document.querySelector('.home') && !document.querySelector('.sheet') && !document.documentElement.classList.contains('busy'));
   await page.locator('.level-card.level-easy').click();

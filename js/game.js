@@ -107,6 +107,8 @@ export class Game {
   /** The time waits while the screen comes in. */
   holdFor(ms) {
     if (!ms) return;
+    // a game that starts with a typing question: the keyboard comes up with the screen, not before it
+    if (this.kb) this.kb.showLater(Math.round(ms * 0.6));
     this.hold('enter');
     setTimeout(() => this.release('enter'), ms);
   }
@@ -194,8 +196,12 @@ export class Game {
     if (this.mode === 'training') {
       this.fixed = [];
       this.plan = [];
-      // one session: at most 10 words, the word(s) of the last mistake first
-      this.tQueue = store.trainingWords(this.list.id, this.words, this.focus).map((w) => ({ w, step: 0, types: trainingTypes(w) }));
+      // one session: at most 10 words, the word(s) of the last mistake first, then the ones already started;
+      // a started word goes on at its saved step
+      this.tQueue = store.trainingWords(this.list.id, this.words, this.focus).map((w) => {
+        const types = trainingTypes(w);
+        return { w, step: Math.min(store.trainingStep(this.list.id, w.id), types.length - 1), types };
+      });
       this.focus = [];
       this.tLearned = 0;
       this.tLast = null;
@@ -1401,6 +1407,7 @@ export class Game {
       store.clearMistakes(this.list.id, it.w.id);
       this.tLearned++;
     } else {
+      store.setTrainingStep(this.list.id, it.w.id, it.step); // kept when the training is left
       this.tQueue.push(it);
     }
     this.board.classList.add('round-ok');

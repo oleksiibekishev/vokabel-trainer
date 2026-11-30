@@ -11,7 +11,7 @@ import { touchScreen, vibeSupported, kbBuzz, KB_VIBE_IDS } from './keyboard.js';
 import * as streakUI from './streak.js';
 import { openIntro, closeIntro, introIsOpen } from './intro.js';
 
-export const APP_VERSION = '1.12.2';
+export const APP_VERSION = '1.12.3';
 
 const app = document.getElementById('app');
 let game = null;

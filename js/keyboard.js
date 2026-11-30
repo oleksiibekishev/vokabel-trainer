@@ -95,7 +95,16 @@ export class Keyboard {
     this.root.style.setProperty('--osk-h', this.el.offsetHeight + 'px');
   }
 
+  /** The screen is still coming in: slide up a bit later. */
+  showLater(ms) {
+    if (!this.input || !this.el.classList.contains('on')) return;
+    this.el.classList.remove('on');
+    clearTimeout(this.showTimer);
+    this.showTimer = setTimeout(() => { if (this.input) this.el.classList.add('on'); }, ms);
+  }
+
   detach() {
+    clearTimeout(this.showTimer);
     this.stopRepeat();
     this.input = null;
     this.el.classList.remove('on');

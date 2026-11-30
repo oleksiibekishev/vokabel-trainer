@@ -295,14 +295,33 @@ export function clearMistakes(listId, wordId) {
   const e = state.stats[listId] && state.stats[listId][wordId];
   if (!e) return;
   e.w = 0;
+  delete e.ts;
   e.cleared = (e.cleared || 0) + 1;
   save();
 }
 
+/** A mistake (anywhere) also sends the word back to step 1 of the Fehlertraining. */
 export function bumpStat(listId, wordId, ok) {
   const s = (state.stats[listId] = state.stats[listId] || {});
   const e = (s[wordId] = s[wordId] || { w: 0, r: 0 });
-  if (ok) e.r++; else e.w++;
+  if (ok) e.r++;
+  else { e.w++; delete e.ts; }
+  save();
+}
+
+/**
+ * Fehlertraining progress of a word (steps already right: 0–2). It is kept when the training is left,
+ * so the word goes on there next time.
+ */
+export function trainingStep(listId, wordId) {
+  const e = state.stats[listId] && state.stats[listId][wordId];
+  return e && e.w > 0 ? e.ts || 0 : 0;
+}
+
+export function setTrainingStep(listId, wordId, step) {
+  const e = state.stats[listId] && state.stats[listId][wordId];
+  if (!e) return;
+  if (step > 0) e.ts = step; else delete e.ts;
   save();
 }
 
@@ -382,7 +401,15 @@ export function setStreakShown(n) {
   if (state.streak.shown !== n) { state.streak.shown = n; save(); }
 }
 
-/** Fehlertraining: the words of one session (at most 10, the given ones first). */
+/**
+ * Fehlertraining: the words of one session (at most 10): the given ones first, then the words already
+ * started (furthest first), then the ones with the most mistakes.
+ */
 export function trainingWords(listId, words, focusIds = []) {
-  return trainingSessionOf(mistakeWords(listId, words), focusIds);
+  const mw = mistakeWords(listId, words);
+  const started = mw.filter((w) => trainingStep(listId, w.id) > 0)
+    .sort((a, b) => trainingStep(listId, b.id) - trainingStep(listId, a.id))
+    .map((w) => w.id)
+    .filter((id) => !focusIds.includes(id));
+  return trainingSessionOf(mw, [...focusIds, ...started]);
 }
